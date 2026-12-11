@@ -1,5 +1,6 @@
 This project aims to provide patched discord phoenix client so anyone can use it. Be aware that this project was made with the assistance of AI.
 It has been tested and verified by human but still keep it in mind. If any issues occurs, please report them.
+Thanks to [4evy](https://github.com/4evy) for original PR and [Vendicated](https://github.com/Vendicated) for patch script.
 
 # nix-discord-phoenix-patched
 
@@ -27,6 +28,7 @@ $ nix run github:Nishimara/nix-discord-phoenix-patched
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     discord-phoenix.url = "github:Nishimara/nix-discord-phoenix-patched";
+    discord-phoenix.inputs.nixpkgs.follows = "nixpkgs";
   };
 
   outputs = { nixpkgs, discord-phoenix, ... }: {
@@ -128,8 +130,6 @@ $ ./scripts/verify-patch.sh result
 $ ./pkgs/discord-phoenix/update.sh
 $ nix flake update discord-phoenix-patcher
 ```
-
-Thanks to [4evy](https://github.com/4evy) for original PR and [Vendicated](https://github.com/Vendicated) for patch script.
 
 ## License
 
