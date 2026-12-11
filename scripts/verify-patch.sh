@@ -20,8 +20,10 @@ if [ -d "$out/opt/discord-phoenix" ]; then
   test -n "$host"
   test -s "$app/bin/$host"
 elif [ -d "$out/Applications" ]; then
-  app=$(find "$out/Applications" -mindepth 1 -maxdepth 1 -type d -name '*.app' -print -quit)
-  test -n "$app"
+  shopt -s nullglob
+  apps=("$out/Applications"/*.app)
+  test "${#apps[@]}" -gt 0
+  app="${apps[0]}"
   executable=$(plutil -extract CFBundleExecutable raw -o - "$app/Contents/Info.plist")
   test -x "$app/Contents/MacOS/$executable"
   test -s "$app/Contents/MacOS/$executable"

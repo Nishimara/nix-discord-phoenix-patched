@@ -87,7 +87,7 @@ stdenvNoCC.mkDerivation {
     original="$TMPDIR/discord-phoenix-unpatched"
     mkdir -p "$original"
     bundle_name=$(basename "$app")
-    brotli -dc "$src" | tar -xf - -C "$original" --wildcards "files/$bundle_name/Contents/MacOS/$executable"
+    brotli -dc "$src" | tar -xf - -C "$original" "files/$bundle_name/Contents/MacOS/$executable"
     pristine="$original/files/$bundle_name/Contents/MacOS/$executable"
     if [ -f "$pristine" ] && cmp -s "$pristine" "$app/Contents/MacOS/$executable"; then
       echo "error: DiscordPhoenixPatcher did not modify $executable" >&2

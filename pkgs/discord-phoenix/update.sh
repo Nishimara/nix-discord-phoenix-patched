@@ -1,4 +1,5 @@
 #!/usr/bin/env nix-shell
+# shellcheck shell=bash
 #!nix-shell -i bash -p curl jq
 # Refresh pkgs/discord-phoenix/sources.json from Discord's Phoenix manifest.
 #

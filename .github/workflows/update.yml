@@ -115,10 +115,6 @@ jobs:
           nix build --print-build-logs ".#packages.${{ matrix.system }}.discord-phoenix"
           ./scripts/verify-patch.sh result
 
-      - name: Push the result to Cachix
-        if: env.CACHIX_AUTH_TOKEN != ''
-        run: cachix push "$CACHIX_CACHE" result
-
   publish:
     name: Commit the new pin
     needs: [update, build]
