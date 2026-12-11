@@ -11,6 +11,7 @@
   src,
   passthru,
   meta,
+  withExperiments,
 }:
 
 let
@@ -41,6 +42,7 @@ stdenvNoCC.mkDerivation {
     ${nodejs_24}/bin/node ${patcher}/scripts/patchDesktop.ts \
       --platform osx \
       --architecture arm64 \
+      ${lib.optionalString (!withExperiments) "--no-experiments"} \
       --input "$src" \
       --sha256 ${srcSha256} \
       --output "$staging"

@@ -6,9 +6,10 @@ plus a GitHub Actions pipeline that keeps the package up to date and maintains
 a [Cachix](https://cachix.org/) binary cache — in the spirit of
 [chaotic-nyx](https://github.com/chaotic-cx/nyx).
 
-The patcher removes Phoenix's account access gate (and enables the Experiments
-setting by default). Discord Phoenix is an unfinished native client; expect it
-to change or break without notice.
+The patcher removes Phoenix's account access gate. The Experiments setting is
+left untouched by default; enable it with the `withExperiments` package option
+described below. Discord Phoenix is an unfinished native client; expect it to
+change or break without notice.
 
 ## What the CI does
 
@@ -115,15 +116,29 @@ The same module is available as `homeManagerModules.default` and only sets
 
 ### Package options
 
-The package accepts `useFHSEnv` (default `true`). On Linux the default is a
-`buildFHSEnv` wrapper that mirrors what the official client expects; set it to
-`false` for the lighter `autoPatchelfHook` build:
+The package accepts two options:
+
+- `useFHSEnv` (default `true`, Linux only). The default is a `buildFHSEnv`
+  wrapper that mirrors what the official client expects; set it to `false` for
+  the lighter `autoPatchelfHook` build. On non-NixOS the FHS build is strongly
+  recommended.
+- `withExperiments` (default `false`). The patcher is run with
+  `--no-experiments`, so Phoenix's Experiments setting stays off. Override it
+  to `true` to let the patcher enable Experiments in Settings.
 
 ```nix
+# Lighter Linux build without the FHS sandbox
 pkgs.discord-phoenix.override { useFHSEnv = false; }
-```
 
-On non-NixOS the FHS build is strongly recommended.
+# Keep the platform default, but enable the Experiments setting
+pkgs.discord-phoenix.override { withExperiments = true; }
+
+# Both at once
+pkgs.discord-phoenix.override {
+  useFHSEnv = false;
+  withExperiments = true;
+}
+```
 
 ## Repository layout
 

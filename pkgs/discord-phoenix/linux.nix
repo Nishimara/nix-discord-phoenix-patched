@@ -18,6 +18,7 @@
   passthru,
   meta,
   useFHSEnv,
+  withExperiments,
   nodejs_24,
 }:
 
@@ -35,6 +36,7 @@ let
     ${nodejs_24}/bin/node ${patcher}/scripts/patchDesktop.ts \
       --platform linux \
       --architecture ${arch} \
+      ${lib.optionalString (!withExperiments) "--no-experiments"} \
       --input "$src" \
       --sha256 ${srcSha256} \
       --output "$app"

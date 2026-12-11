@@ -5,6 +5,7 @@
   fetchurl,
   patcher,
   useFHSEnv ? true,
+  withExperiments ? false,
 }:
 
 let
@@ -33,6 +34,6 @@ let
   };
 in
 if stdenvNoCC.hostPlatform.isDarwin then
-  callPackage ./darwin.nix (platformArgs // { inherit patcher; })
+  callPackage ./darwin.nix (platformArgs // { inherit patcher withExperiments; })
 else
-  callPackage ./linux.nix (platformArgs // { inherit patcher useFHSEnv; })
+  callPackage ./linux.nix (platformArgs // { inherit patcher useFHSEnv withExperiments; })

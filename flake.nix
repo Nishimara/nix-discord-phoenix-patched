@@ -4,9 +4,6 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
-    # The patcher is a plain source tree (it has no flake.nix). Keeping it as a
-    # flake input means flake.lock pins the exact patcher revision that was
-    # used to produce the cached builds.
     discord-phoenix-patcher = {
       url = "github:Vendicated/DiscordPhoenixPatcher";
       flake = false;
@@ -32,8 +29,6 @@
         system:
         import nixpkgs {
           inherit system;
-          # Discord Phoenix itself is unfree, and so are some of the runtime
-          # dependencies of the FHS environment.
           config.allowUnfree = true;
         };
 
@@ -55,8 +50,6 @@
         discord-phoenix = packageFor final;
       };
 
-      # Adds the Cachix substituter to NixOS / home-manager. It is disabled by
-      # default because the cache name and public key are deployment-specific.
       nixosModules.default = ./modules/cache.nix;
       nixosModules.discord-phoenix = self.nixosModules.default;
       homeManagerModules.default = ./modules/cache.nix;
