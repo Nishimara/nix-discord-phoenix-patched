@@ -1,55 +1,23 @@
+This project aims to provide patched discord phoenix client so anyone can use it. Be aware that this project was made with the assistance of AI.
+It has been tested and verified by human but still keep it in mind. If any issues occurs, please report them.
+
 # nix-discord-phoenix-patched
 
 A flake that builds [Discord Phoenix](https://discord.com/) development builds
 patched with [Vendicated/DiscordPhoenixPatcher](https://github.com/Vendicated/DiscordPhoenixPatcher),
-plus a GitHub Actions pipeline that keeps the package up to date — in the
-spirit of [chaotic-nyx](https://github.com/chaotic-cx/nyx).
+plus a GitHub Actions pipeline that keeps the package up to date
 
 The patcher removes Phoenix's account access gate. The Experiments setting is
 left untouched by default; enable it with the `withExperiments` package option
 described below. Discord Phoenix is an unfinished native client; expect it to
 change or break without notice.
 
-## What the CI does
-
-[`.github/workflows/update.yml`](.github/workflows/update.yml) runs every hour:
-
-1. Queries Discord's Phoenix manifest for `x86_64-linux`, `aarch64-linux` and
-   `aarch64-darwin`, and rewrites
-   [`pkgs/discord-phoenix/sources.json`](pkgs/discord-phoenix/sources.json).
-2. Refreshes the pinned `DiscordPhoenixPatcher` revision in `flake.lock`.
-3. If anything changed, builds the patched package on each native runner
-   (`ubuntu-24.04`, `ubuntu-24.04-arm`, `macos-14`).
-4. Verifies that:
-   - the patcher exited successfully,
-   - the patched host executable differs from the pristine one (done in the
-     Nix derivation), and
-   - the expected application layout/entry point exists in the result.
-5. Commits `sources.json` and `flake.lock` back to the repository **only after
-   every platform built and verified successfully**.
-
-A failed build on any platform stops the commit, so the repository keeps the
-last known-good pin.
-
-## Setup
-
-### 1. Push to GitHub
-
-Push the repository and make sure Actions are enabled. The workflow runs
-hourly, can be started manually with **Run workflow**, and needs no secrets.
-
-### 2. ARM Linux runners
-
-The `aarch64-linux` build uses the `ubuntu-24.04-arm` hosted runner. GitHub
-provides it for public repositories; on private repositories you may need to
-remove that matrix entry or use a self-hosted ARM runner.
-
 ## Usage
 
 ### Run without installing
 
 ```console
-$ nix run github:YOUR_USER/nix-discord-phoenix-patched
+$ nix run github:Nishimara/nix-discord-phoenix-patched
 ```
 
 ### Flake input
@@ -58,7 +26,7 @@ $ nix run github:YOUR_USER/nix-discord-phoenix-patched
 {
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    discord-phoenix.url = "github:YOUR_USER/nix-discord-phoenix-patched";
+    discord-phoenix.url = "github:Nishimara/nix-discord-phoenix-patched";
   };
 
   outputs = { nixpkgs, discord-phoenix, ... }: {
@@ -160,6 +128,8 @@ $ ./scripts/verify-patch.sh result
 $ ./pkgs/discord-phoenix/update.sh
 $ nix flake update discord-phoenix-patcher
 ```
+
+Thanks to [4evy](https://github.com/4evy) for original PR and [Vendicated](https://github.com/Vendicated) for patch script.
 
 ## License
 
