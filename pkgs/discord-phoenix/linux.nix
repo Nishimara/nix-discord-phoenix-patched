@@ -1,0 +1,212 @@
+{
+  lib,
+  stdenv,
+  pkgs,
+  brotli,
+  buildFHSEnv,
+  autoPatchelfHook,
+  addDriverRunpath,
+  wrapGAppsHook3,
+  makeDesktopItem,
+  makeShellWrapper,
+  mesa,
+  runCommand,
+  patcher,
+  pname,
+  version,
+  src,
+  passthru,
+  meta,
+  useFHSEnv,
+  nodejs_24,
+}:
+
+let
+  inherit (stdenv.hostPlatform) isAarch64;
+
+  host = if isAarch64 then "DiscordDevelopment" else "discord-phoenix";
+
+  arch = if isAarch64 then "arm64" else "x64";
+
+  srcSha256 = lib.removePrefix "sha256:" src.outputHash;
+
+  installPayload = ''
+    mkdir -p "$(dirname "$app")"
+    ${nodejs_24}/bin/node ${patcher}/scripts/patchDesktop.ts \
+      --platform linux \
+      --architecture ${arch} \
+      --input "$src" \
+      --sha256 ${srcSha256} \
+      --output "$app"
+    test -x "$app/bin/${host}"
+
+    # The patcher exits successfully only after it has found and rewritten the
+    # access gate. Still compare the result with the pristine archive so a
+    # silent regression in the patcher cannot publish an unpatched build.
+    original="$TMPDIR/discord-phoenix-unpatched"
+    mkdir -p "$original"
+    ${brotli}/bin/brotli -dc "$src" | tar -xf - -C "$original" "files/bin/${host}"
+    if cmp -s "$original/files/bin/${host}" "$app/bin/${host}"; then
+      echo "error: DiscordPhoenixPatcher did not modify bin/${host}" >&2
+      exit 1
+    fi
+    rm -rf "$original"
+  '';
+
+  payload =
+    runCommand "${pname}-payload-${version}"
+      {
+        inherit pname version src;
+        meta = { inherit (meta) license platforms sourceProvenance; };
+      }
+      ''
+        app="$out/opt/${pname}"
+        ${installPayload}
+      '';
+
+  appId = "com.discord.libdiscord";
+  desktopItem = makeDesktopItem {
+    name = appId;
+    desktopName = "Discord Phoenix";
+    genericName = "Instant Messenger";
+    exec = "${pname} %u";
+    icon = if isAarch64 then appId else "internet-chat";
+    mimeTypes = [ "x-scheme-handler/discord" ];
+    startupWMClass = appId;
+    categories = [
+      "Network"
+      "InstantMessaging"
+    ];
+  };
+  installDesktop = ''
+    mkdir -p "$out/share"
+    ln -s ${desktopItem}/share/applications "$out/share/applications"
+    ln -s "$app/share/doc" "$out/share/doc"
+    ${lib.optionalString isAarch64 ''
+      ln -s "$app/share/icons" "$out/share/icons"
+    ''}
+  '';
+  runtimeFor =
+    p: with p; {
+      linked = [
+        alsa-lib
+        at-spi2-core
+        cairo
+        cups.lib
+        dbus.lib
+        expat
+        glib
+        libgbm
+        libpulseaudio
+        libx11
+        libxcb
+        libxcomposite
+        libxdamage
+        libxext
+        libxfixes
+        libxkbcommon
+        libxrandr
+        nspr
+        nss
+        pango
+        systemdLibs
+      ];
+      # Loaded at runtime by the host, media process and CEF helpers
+      dlopen = [
+        curl.out
+        fontconfig
+        gdk-pixbuf
+        gst_all_1.gstreamer
+        gtk3
+        krb5.lib
+        libglvnd
+        libva
+        libxcursor
+        pciutils
+        pipewire
+        speechd-minimal
+        vulkan-loader
+        wayland
+      ];
+      gstPlugins = with gst_all_1; [
+        gst-libav
+        gst-plugins-bad
+        gst-plugins-base
+        gst-plugins-good
+      ];
+      tools = [
+        pciutils
+        xdg-utils
+        zenity
+      ];
+    };
+  common = {
+    inherit
+      pname
+      version
+      passthru
+      meta
+      ;
+  };
+in
+if useFHSEnv then
+  buildFHSEnv (
+    common
+    // {
+      runScript = "${payload}/opt/${pname}/bin/${host}";
+      targetPkgs =
+        p:
+        let
+          runtime = runtimeFor p;
+        in
+        runtime.linked ++ runtime.dlopen ++ runtime.gstPlugins ++ runtime.tools ++ [ p.mesa ];
+      extraInstallCommands = ''
+        app=${payload}/opt/${pname}
+        ${installDesktop}
+      '';
+    }
+  )
+else
+  let
+    runtime = runtimeFor pkgs;
+  in
+  stdenv.mkDerivation (
+    common
+    // {
+      inherit src;
+      strictDeps = true;
+      dontUnpack = true;
+      dontStrip = true;
+      dontWrapGApps = true;
+      nativeBuildInputs = [
+        autoPatchelfHook
+        makeShellWrapper
+        wrapGAppsHook3
+      ];
+      buildInputs = runtime.linked ++ runtime.dlopen ++ runtime.gstPlugins ++ [ stdenv.cc.cc.lib ];
+      autoPatchelfFlags = [ "--preserve-origin" ];
+      appendRunpaths = map (pkg: "${lib.getLib pkg}/lib") runtime.dlopen ++ [
+        "${addDriverRunpath.driverLink}/lib"
+      ];
+      installPhase = ''
+        runHook preInstall
+        app="$out/opt/${pname}"
+        ${installPayload}
+        # The sandboxed helper loads OpenH264 from a memfd without a runpath
+        find "$app" -type f -name discord-openh264-helper \
+          -exec patchelf --add-needed libstdc++.so.6 {} \;
+        ${installDesktop}
+        runHook postInstall
+      '';
+      preFixup = ''
+        mkdir -p "$out/bin"
+        # Outside NixOS, host Vulkan drivers may depend on non-store libraries
+        makeShellWrapper "$out/opt/${pname}/bin/${host}" "$out/bin/${pname}" \
+          --run 'if [[ ! -d ${addDriverRunpath.driverLink}/share/vulkan/icd.d && -z $VK_ADD_DRIVER_FILES ]]; then
+            export VK_ADD_DRIVER_FILES=${mesa}/share/vulkan/icd.d
+          fi' \
+          "''${gappsWrapperArgs[@]}" \
+          --suffix PATH : ${lib.makeBinPath runtime.tools}
+      '';
+    }
+  )

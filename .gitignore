@@ -1,0 +1,7 @@
+result
+result-*
+updated-flake.tar
+.direnv/
+.envrc
+.rsync-exclude
+*.log

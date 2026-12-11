@@ -1,0 +1,151 @@
+name: Update Discord Phoenix
+
+on:
+  schedule:
+    # GitHub Actions cron is UTC. Hourly is fine; GitHub may delay runs a bit.
+    - cron: "0 * * * *"
+  workflow_dispatch:
+
+# Never let two update runs rebuild and push over each other.
+concurrency:
+  group: update-discord-phoenix
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    name: Check upstream
+    runs-on: ubuntu-24.04
+    outputs:
+      changed: ${{ steps.diff.outputs.changed }}
+      summary: ${{ steps.diff.outputs.summary }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: cachix/install-nix-action@v32
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+
+      - name: Refresh the patcher pin
+        run: nix flake update discord-phoenix-patcher
+
+      - name: Fetch the latest Phoenix versions
+        run: bash pkgs/discord-phoenix/update.sh
+
+      - name: Detect changes
+        id: diff
+        run: |
+          files=(pkgs/discord-phoenix/sources.json flake.lock)
+          if git diff --quiet -- "${files[@]}"; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "Already up to date."
+            exit 0
+          fi
+
+          summary=$(jq -r 'to_entries | map("\(.key)=\(.value.version)") | join(" ")' \
+            pkgs/discord-phoenix/sources.json)
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+          echo "summary=$summary" >> "$GITHUB_OUTPUT"
+          git --no-pager diff --stat
+
+      - name: Package the updated pins
+        if: steps.diff.outputs.changed == 'true'
+        run: tar -cf updated-flake.tar pkgs/discord-phoenix/sources.json flake.lock
+
+      - uses: actions/upload-artifact@v4
+        if: steps.diff.outputs.changed == 'true'
+        with:
+          name: updated-flake
+          path: updated-flake.tar
+          retention-days: 14
+
+  build:
+    name: Build and verify (${{ matrix.system }})
+    needs: update
+    if: needs.update.outputs.changed == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - system: x86_64-linux
+            runner: ubuntu-24.04
+          - system: aarch64-linux
+            runner: ubuntu-24.04-arm
+          - system: aarch64-darwin
+            runner: macos-14
+    runs-on: ${{ matrix.runner }}
+    env:
+      CACHIX_CACHE: ${{ vars.CACHIX_CACHE || 'discord-phoenix' }}
+      CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: updated-flake
+
+      - name: Apply the updated pins
+        run: |
+          tar -xf updated-flake.tar
+          # nix treats a dirty git tree specially; commit the artifact locally so
+          # the build sees exactly the pins that will be published.
+          git add pkgs/discord-phoenix/sources.json flake.lock
+          git -c user.name=github-actions -c user.email=github-actions@invalid \
+            commit -m "ci: apply updated Discord Phoenix pins"
+
+      - uses: cachix/install-nix-action@v32
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+
+      - name: Set up the binary cache
+        if: env.CACHIX_AUTH_TOKEN != ''
+        uses: cachix/cachix-action@v18
+        with:
+          name: ${{ env.CACHIX_CACHE }}
+          authToken: ${{ env.CACHIX_AUTH_TOKEN }}
+
+      - name: Build and verify the patched app
+        run: |
+          nix build --print-build-logs ".#packages.${{ matrix.system }}.discord-phoenix"
+          ./scripts/verify-patch.sh result
+
+      - name: Push the result to Cachix
+        if: env.CACHIX_AUTH_TOKEN != ''
+        run: cachix push "$CACHIX_CACHE" result
+
+  publish:
+    name: Commit the new pin
+    needs: [update, build]
+    if: needs.update.outputs.changed == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: updated-flake
+
+      - name: Apply the updated pins
+        run: tar -xf updated-flake.tar
+
+      - name: Commit and push
+        run: |
+          files=(pkgs/discord-phoenix/sources.json flake.lock)
+          if git diff --quiet -- "${files[@]}"; then
+            echo "Nothing to commit."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "${files[@]}"
+          git commit -m "discord-phoenix: ${{ needs.update.outputs.summary }}"
+          git push
