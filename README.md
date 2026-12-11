@@ -2,9 +2,8 @@
 
 A flake that builds [Discord Phoenix](https://discord.com/) development builds
 patched with [Vendicated/DiscordPhoenixPatcher](https://github.com/Vendicated/DiscordPhoenixPatcher),
-plus a GitHub Actions pipeline that keeps the package up to date and maintains
-a [Cachix](https://cachix.org/) binary cache — in the spirit of
-[chaotic-nyx](https://github.com/chaotic-cx/nyx).
+plus a GitHub Actions pipeline that keeps the package up to date — in the
+spirit of [chaotic-nyx](https://github.com/chaotic-cx/nyx).
 
 The patcher removes Phoenix's account access gate. The Experiments setting is
 left untouched by default; enable it with the `withExperiments` package option
@@ -26,28 +25,18 @@ change or break without notice.
    - the patched host executable differs from the pristine one (done in the
      Nix derivation), and
    - the expected application layout/entry point exists in the result.
-5. Pushes the result to Cachix.
-6. Commits `sources.json` and `flake.lock` back to the repository **only after
+5. Commits `sources.json` and `flake.lock` back to the repository **only after
    every platform built and verified successfully**.
 
-A failed build on any platform stops the commit, so the repository and the
-cache keep the last known-good pin.
+A failed build on any platform stops the commit, so the repository keeps the
+last known-good pin.
 
 ## Setup
 
-### 1. Create a Cachix cache
+### 1. Push to GitHub
 
-Create a cache (for example `discord-phoenix`) at
-<https://app.cachix.org/cache>, then add these repository settings:
-
-| Kind   | Name                 | Value                                   |
-| ------ | -------------------- | --------------------------------------- |
-| Secret | `CACHIX_AUTH_TOKEN`  | a Cachix auth token with write access   |
-| Var    | `CACHIX_CACHE`       | cache name (defaults to `discord-phoenix`) |
-
-Without `CACHIX_AUTH_TOKEN` the workflow still builds and verifies, but skips
-the cache setup and push. Use the cache's public key from the Cachix dashboard
-in the NixOS module below.
+Push the repository and make sure Actions are enabled. The workflow runs
+hourly, can be started manually with **Run workflow**, and needs no secrets.
 
 ### 2. ARM Linux runners
 
@@ -76,7 +65,9 @@ $ nix run github:YOUR_USER/nix-discord-phoenix-patched
     nixosConfigurations.host = nixpkgs.lib.nixosSystem {
       system = "x86_64-linux";
       modules = [
-        discord-phoenix.nixosModules.default
+        {
+          nixpkgs.overlays = [ discord-phoenix.overlays.default ];
+        }
         ./configuration.nix
       ];
     };
@@ -90,20 +81,9 @@ $ nix run github:YOUR_USER/nix-discord-phoenix-patched
 { pkgs, ... }:
 {
   nixpkgs.config.allowUnfreePackages = [ "discord-phoenix" ];
-
-  # Optional: use the prebuilt cache produced by the GitHub Action.
-  discord-phoenix.cache = {
-    enable = true;
-    name = "discord-phoenix"; # your Cachix cache name
-    publicKey = "discord-phoenix.cachix.org-1:...";
-  };
-
   environment.systemPackages = [ pkgs.discord-phoenix ];
 }
 ```
-
-The same module is available as `homeManagerModules.default` and only sets
-`nix.settings.substituters` / `nix.settings.trusted-public-keys`.
 
 ### Overlay
 
@@ -143,25 +123,24 @@ pkgs.discord-phoenix.override {
 ## Repository layout
 
 ```
-flake.nix                         # packages, overlay, NixOS/home-manager module
+flake.nix                         # packages, overlay, checks, formatter
 pkgs/discord-phoenix/
   default.nix                     # selects sources.json + linux/darwin
   linux.nix                       # FHS/no-FHS Linux builds + patch verification
   darwin.nix                      # macOS .app build + patch verification
   update.sh                       # refreshes sources.json from Discord
   sources.json                    # pinned upstream versions (updated hourly)
-modules/cache.nix                 # optional Cachix substituter module
 scripts/verify-patch.sh           # post-build layout/entry-point check
-.github/workflows/update.yml      # hourly update, build, verify, cache, commit
+.github/workflows/update.yml      # hourly update, build, verify, commit
 ```
 
 ## Notes and caveats
 
 - **Unfree and proprietary.** Discord Phoenix is downloaded from Discord's
   servers and is not redistributable. The flake only patches the copy you
-  fetch; keeping the result in a public binary cache may have licensing
-  implications, so use a private Cachix cache if that matters to you. The Nix
-  code itself is MIT-licensed.
+  fetch. The Nix code itself is MIT-licensed.
+- **No binary cache.** The CI only verifies builds and commits pins; each
+  machine builds the patched app locally from Discord's archive.
 - **macOS signatures.** Patching invalidates the app's code signature, so
   macOS may refuse to run it. The derivation intentionally skips `fixup` to
   preserve as much of the original bundle as possible.

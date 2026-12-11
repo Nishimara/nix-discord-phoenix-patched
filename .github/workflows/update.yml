@@ -6,7 +6,7 @@ on:
     - cron: "0 * * * *"
   workflow_dispatch:
 
-# Never let two update runs rebuild and push over each other.
+# Never let two update runs build over each other.
 concurrency:
   group: update-discord-phoenix
   cancel-in-progress: false
@@ -79,9 +79,6 @@ jobs:
           - system: aarch64-darwin
             runner: macos-14
     runs-on: ${{ matrix.runner }}
-    env:
-      CACHIX_CACHE: ${{ vars.CACHIX_CACHE || 'discord-phoenix' }}
-      CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
     steps:
       - uses: actions/checkout@v4
 
@@ -102,13 +99,6 @@ jobs:
         with:
           extra_nix_config: |
             experimental-features = nix-command flakes
-
-      - name: Set up the binary cache
-        if: env.CACHIX_AUTH_TOKEN != ''
-        uses: cachix/cachix-action@v18
-        with:
-          name: ${{ env.CACHIX_CACHE }}
-          authToken: ${{ env.CACHIX_AUTH_TOKEN }}
 
       - name: Build and verify the patched app
         run: |

@@ -1,5 +1,5 @@
 {
-  description = "Automatically patched Discord Phoenix development builds, with a CI-maintained binary cache";
+  description = "Automatically patched Discord Phoenix development builds";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
@@ -49,11 +49,6 @@
       overlays.default = final: _prev: {
         discord-phoenix = packageFor final;
       };
-
-      nixosModules.default = ./modules/cache.nix;
-      nixosModules.discord-phoenix = self.nixosModules.default;
-      homeManagerModules.default = ./modules/cache.nix;
-      homeManagerModules.discord-phoenix = self.homeManagerModules.default;
 
       checks = forAllSystems (
         pkgs:
