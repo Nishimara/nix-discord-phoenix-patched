@@ -2,8 +2,7 @@ name: Update Discord Phoenix
 
 on:
   schedule:
-    # GitHub Actions cron is UTC. Hourly is fine; GitHub may delay runs a bit.
-    - cron: "0 * * * *"
+    - cron: "15 * * * *"
   workflow_dispatch:
 
 # Never let two update runs build over each other.
