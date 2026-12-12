@@ -117,6 +117,9 @@ scripts/verify-patch.sh           # post-build layout/entry-point check
 - **Freshness vs. safety.** The update job only commits after all platforms
   verify, but Discord can still ship a build that behaves differently at
   runtime. Pin `flake.lock` if you need stability.
+- **Scheduled runs are best-effort.** GitHub can delay or skip a scheduled
+  run under load. Use **Actions → Update Discord Phoenix → Run workflow** to
+  start one manually; workflow-file changes also run it immediately.
 - **nixpkgs updates are manual.** Only the Phoenix sources and the patcher are
   refreshed hourly. Update `nixpkgs` in `flake.lock` yourself when convenient.
 

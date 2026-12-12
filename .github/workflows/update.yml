@@ -2,8 +2,19 @@ name: Update Discord Phoenix
 
 on:
   schedule:
+    # GitHub may delay or drop scheduled runs, especially at the top of the
+    # hour. Keep the offset and use workflow_dispatch for immediate runs.
     - cron: "15 * * * *"
   workflow_dispatch:
+  # Run once when the automation itself changes, so workflow edits are tested
+  # immediately and the schedule is re-registered. Bot commits only touch
+  # sources.json and flake.lock, so they do not retrigger the build.
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/update.yml"
+      - "pkgs/discord-phoenix/update.sh"
+      - "scripts/verify-patch.sh"
 
 # Never let two update runs build over each other.
 concurrency:
