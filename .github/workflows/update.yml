@@ -87,7 +87,8 @@ jobs:
           - system: aarch64-linux
             runner: ubuntu-24.04-arm
           - system: aarch64-darwin
-            runner: macos-14
+            # macos-14 was retired; macos-15 is the current Apple Silicon image.
+            runner: macos-15
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
