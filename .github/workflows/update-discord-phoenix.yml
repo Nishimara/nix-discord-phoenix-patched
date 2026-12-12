@@ -12,7 +12,7 @@ on:
   push:
     branches: [main]
     paths:
-      - ".github/workflows/update.yml"
+      - ".github/workflows/update-discord-phoenix.yml"
       - "pkgs/discord-phoenix/update.sh"
       - "scripts/verify-patch.sh"
 

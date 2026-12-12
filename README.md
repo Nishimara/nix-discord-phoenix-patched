@@ -101,7 +101,7 @@ pkgs/discord-phoenix/
   update.sh                       # refreshes sources.json from Discord
   sources.json                    # pinned upstream versions (updated hourly)
 scripts/verify-patch.sh           # post-build layout/entry-point check
-.github/workflows/update.yml      # hourly update, build, verify, commit
+.github/workflows/update-discord-phoenix.yml  # hourly update, build, verify, commit
 ```
 
 ## Notes and caveats
