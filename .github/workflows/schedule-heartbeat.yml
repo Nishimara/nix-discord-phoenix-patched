@@ -1,0 +1,18 @@
+name: Schedule heartbeat
+
+# Temporary diagnostic: verifies that GitHub delivers schedule events to this
+# repository at all. Remove once the update workflow's cron is confirmed.
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: echo "schedule heartbeat at $(date -u +%FT%TZ)"
