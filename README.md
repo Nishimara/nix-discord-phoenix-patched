@@ -101,6 +101,7 @@ pkgs/discord-phoenix/
   update.sh                       # refreshes sources.json from Discord
   sources.json                    # pinned upstream versions (updated hourly)
 scripts/verify-patch.sh           # post-build layout/entry-point check
+scripts/dispatch-update.sh        # trigger the CI update from an external cron
 .github/workflows/update-discord-phoenix.yml  # hourly update, build, verify, commit
 ```
 
@@ -117,11 +118,57 @@ scripts/verify-patch.sh           # post-build layout/entry-point check
 - **Freshness vs. safety.** The update job only commits after all platforms
   verify, but Discord can still ship a build that behaves differently at
   runtime. Pin `flake.lock` if you need stability.
-- **Scheduled runs are best-effort.** GitHub can delay or skip a scheduled
-  run under load. Use **Actions → Update Discord Phoenix → Run workflow** to
-  start one manually; workflow-file changes also run it immediately.
+- **The hourly cron may not fire.** GitHub is not delivering `schedule` events
+  to this repository at all: the `15 * * * *` cron has never produced a run,
+  even though the workflow is `active` on `main` and a `*/5 * * * *` heartbeat
+  workflow stayed silent too. Treat the cron as a bonus rather than the primary
+  update mechanism. Use one of these instead (see
+  [Triggering updates](#triggering-updates)):
+  - **Actions → Update Discord Phoenix → Run workflow** on GitHub.
+  - `GH_TOKEN=... ./scripts/dispatch-update.sh` from any external scheduler.
+  - A plain `push` touching the workflow, `update.sh` or `verify-patch.sh`
+    also runs the job immediately.
 - **nixpkgs updates are manual.** Only the Phoenix sources and the patcher are
   refreshed hourly. Update `nixpkgs` in `flake.lock` yourself when convenient.
+
+## Triggering updates
+
+The workflows are `workflow_dispatch`-enabled, so anything that can call the
+GitHub API can start them. `scripts/dispatch-update.sh` wraps the call:
+
+```console
+$ GH_TOKEN=github_pat_... ./scripts/dispatch-update.sh
+dispatched update-discord-phoenix.yml on Nishimara/nix-discord-phoenix-patched@main
+```
+
+The token only needs **Actions: read and write** on this repository (a
+fine-grained PAT scoped to this repo is enough). Wire the script into whatever
+scheduler is reliable for you, e.g. a systemd user timer:
+
+```ini
+# ~/.config/systemd/user/discord-phoenix-update.service
+[Service]
+Type=oneshot
+Environment=GH_TOKEN=github_pat_...
+ExecStart=%h/path/to/nix-discord-phoenix-patched/scripts/dispatch-update.sh
+```
+
+```ini
+# ~/.config/systemd/user/discord-phoenix-update.timer
+[Timer]
+OnCalendar=hourly
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+```
+
+```console
+$ systemctl --user enable --now discord-phoenix-update.timer
+```
+
+Any other hourly cron (`cron-job.org`, a VPS crontab, ...) works the same way;
+the build itself still runs on GitHub's runners.
 
 ## Development
 

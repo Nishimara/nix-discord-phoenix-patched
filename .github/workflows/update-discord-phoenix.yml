@@ -2,8 +2,9 @@ name: Update Discord Phoenix
 
 on:
   schedule:
-    # GitHub may delay or drop scheduled runs, especially at the top of the
-    # hour. Keep the offset and use workflow_dispatch for immediate runs.
+    # GitHub currently never delivers schedule events to this repository (see
+    # README), so this cron is a bonus, not the primary trigger. External
+    # schedulers should call workflow_dispatch via scripts/dispatch-update.sh.
     - cron: "15 * * * *"
   workflow_dispatch:
   # Run once when the automation itself changes, so workflow edits are tested
