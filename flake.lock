@@ -3,11 +3,11 @@
     "discord-phoenix-patcher": {
       "flake": false,
       "locked": {
-        "lastModified": 1797157370,
-        "narHash": "sha256-5ZYf/Wc4LHpZymGnD75VirwrTXlVDdFbuuOb3PXMHLA=",
+        "lastModified": 1797159415,
+        "narHash": "sha256-IlxO/v4RGfov7Cc2/zUsQ+Yb9w9avz3hDEWGo4sZDtA=",
         "owner": "Vendicated",
         "repo": "DiscordPhoenixPatcher",
-        "rev": "f188cafe7d92fe9631c22db06270c20937159705",
+        "rev": "7c23b6f9089541c945c53e6f17e3625af518eba9",
         "type": "github"
       },
       "original": {
