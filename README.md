@@ -107,6 +107,7 @@ pkgs/discord-phoenix/
   darwin.nix                      # macOS .app build + patch verification
   update.sh                       # refreshes sources.json from Discord
   sources.json                    # pinned upstream versions (updated hourly)
+  phoenix.png                     # app icon (PNG on Linux, converted to ICNS on macOS)
 scripts/verify-patch.sh           # post-build layout/entry-point check
 .github/workflows/update.yml      # hourly update, build, verify, commit
 .github/workflows/verify-all.yml  # on every push, verify every pinned build

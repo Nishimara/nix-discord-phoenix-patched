@@ -78,12 +78,13 @@ let
   '';
 
   appId = "com.discord.libdiscord";
+  iconName = pname;
   desktopItem = makeDesktopItem {
     name = if isDefault then appId else pname;
     inherit desktopName;
     genericName = "Instant Messenger";
     exec = "${pname} %u";
-    icon = if isAarch64 then appId else "internet-chat";
+    icon = iconName;
     mimeTypes = [ "x-scheme-handler/discord" ];
     startupWMClass = appId;
     categories = [
@@ -94,6 +95,7 @@ let
   installDesktop = ''
     mkdir -p "$out/share"
     ln -s ${desktopItem}/share/applications "$out/share/applications"
+    install -Dm644 ${./phoenix.png} "$out/share/icons/hicolor/512x512/apps/${iconName}.png"
     ${
       if isDefault then
         ''

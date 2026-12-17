@@ -2,6 +2,7 @@
   lib,
   stdenvNoCC,
   brotli,
+  icnsify,
   makeBinaryWrapper,
   python3,
   nodejs_24,
@@ -25,6 +26,7 @@ stdenvNoCC.mkDerivation (
     strictDeps = true;
     nativeBuildInputs = [
       brotli
+      icnsify
       makeBinaryWrapper
       nodejs_24
       python3
@@ -69,19 +71,34 @@ stdenvNoCC.mkDerivation (
       fi
 
       # Direct launches need the executable and environment used by Launch Services
-      executable=$(python3 - "$app/Contents/Info.plist" <<'PY'
+      mapfile -t plist_values < <(python3 - "$app/Contents/Info.plist" <<'PY'
       import plistlib
       import sys
 
-      with open(sys.argv[1], "rb") as f:
+      path = sys.argv[1]
+      with open(path, "rb") as f:
           info = plistlib.load(f)
       print(info["CFBundleExecutable"])
+      icon = info.get("CFBundleIconFile") or "phoenix.icns"
+      if not icon.endswith(".icns"):
+          icon += ".icns"
+          info["CFBundleIconFile"] = icon
+          with open(path, "wb") as f:
+              plistlib.dump(info, f)
+      print(icon)
       with open("wrapper-args", "wb") as f:
           for key, value in info.get("LSEnvironment", {}).items():
               f.write(b"--set-default\0" + key.encode() + b"\0" + value.encode() + b"\0")
       PY
       )
+      executable="''${plist_values[0]}"
+      icon_file="''${plist_values[1]}"
       test -x "$app/Contents/MacOS/$executable"
+
+      # Replace the bundled macOS icon with the package's Phoenix icon
+      mkdir -p "$app/Contents/Resources"
+      ${icnsify}/bin/icnsify --output "$app/Contents/Resources/$icon_file" ${./phoenix.png}
+      install -Dm644 ${./phoenix.png} "$out/share/icons/hicolor/512x512/apps/${finalAttrs.pname}.png"
 
       # The patcher exits successfully only after it has found and rewritten the
       # access gate. Still compare the result with the pristine archive so a
