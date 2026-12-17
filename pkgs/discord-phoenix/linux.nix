@@ -98,17 +98,16 @@ let
     ${
       if isAarch64 then
         ''
-          # aarch64 archives already ship icons; merge ours instead of replacing
-          # the directory upstream exposes through this symlink.
           if [ -d "$app/share/icons" ]; then
             mkdir -p "$out/share/icons"
             cp -r "$app/share/icons/." "$out/share/icons/"
           fi
         ''
       else
-        ""
+        ''
+          install -Dm644 ${./phoenix.png} "$out/share/icons/hicolor/512x512/apps/${iconName}.png"
+        ''
     }
-    install -Dm644 ${./phoenix.png} "$out/share/icons/hicolor/512x512/apps/${iconName}.png"
     ${
       if isDefault then
         ''
