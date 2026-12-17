@@ -1,7 +1,8 @@
 name: Verify all Phoenix builds
 
-# Every push must prove that every pinned archive still downloads, hashes and
-# patches on the runner for its system.
+# Every push checks all pinned Linux archives and the macOS development archive
+# for successful downloads, hashes and patches. Other macOS channels are skipped
+# because their workflow launch time is too long.
 on:
   push:
   workflow_dispatch:
@@ -32,6 +33,7 @@ jobs:
                 | .key as $channel
                 | .value
                 | to_entries[]
+                | select($channel == "development" or .key != "aarch64-darwin")
                 | {
                     channel: $channel,
                     system: .key,

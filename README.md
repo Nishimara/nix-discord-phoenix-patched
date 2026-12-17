@@ -126,9 +126,10 @@ scripts/verify-patch.sh           # post-build layout/entry-point check
 - **Freshness vs. safety.** The update job only commits after all platforms
   verify, but Discord can still ship a build that behaves differently at
   runtime. Pin `flake.lock` if you need stability.
-- **Every push is validated.** The verification workflow builds and checks every
-  channel/system pair in `sources.json`, so a broken download, hash or patch
-  fails the push that introduced it.
+- **Every push is validated.** The verification workflow checks every pinned
+  Linux channel and the macOS development pin, so a broken download, hash or
+  patch fails the push that introduced it. Other macOS channels are skipped
+  because their workflow launch time is too long.
 - **Scheduled runs are best-effort.** GitHub can delay or skip a scheduled
   run under load. Use **Actions → Update Discord Phoenix → Run workflow** to
   start one manually; workflow-file changes also run it immediately.
