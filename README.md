@@ -66,8 +66,12 @@ $ nix run github:Nishimara/nix-discord-phoenix-patched
 
 ### Package options
 
-The package accepts two options:
+The package accepts three options:
 
+- `channel` (default `"development"`). Pin sources for `development`, `stable`,
+  `ptb` or `canary`. Only systems with a published build for that channel are
+  supported; the unqualified package stays on the development channel because
+  that is what the patcher targets.
 - `useFHSEnv` (default `true`, Linux only). The default is a `buildFHSEnv`
   wrapper that mirrors what the official client expects; set it to `false` for
   the lighter `autoPatchelfHook` build. On non-NixOS the FHS build is strongly
@@ -88,6 +92,9 @@ pkgs.discord-phoenix.override {
   useFHSEnv = false;
   withExperiments = true;
 }
+
+# Build a different Discord channel
+pkgs.discord-phoenix.override { channel = "ptb"; }
 ```
 
 ## Repository layout

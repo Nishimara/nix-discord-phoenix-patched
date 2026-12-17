@@ -46,8 +46,15 @@ jobs:
             exit 0
           fi
 
-          summary=$(jq -r 'to_entries | map("\(.key)=\(.value.version)") | join(" ")' \
-            pkgs/discord-phoenix/sources.json)
+          summary=$(jq -r '
+            [
+              to_entries[]
+              | .key as $channel
+              | .value
+              | to_entries[]
+              | "\($channel) (\(.key))=\(.value.version)"
+            ] | join(" ")
+          ' pkgs/discord-phoenix/sources.json)
           echo "changed=true" >> "$GITHUB_OUTPUT"
           echo "summary=$summary" >> "$GITHUB_OUTPUT"
           git --no-pager diff --stat
