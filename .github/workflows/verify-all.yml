@@ -1,0 +1,83 @@
+name: Verify all Phoenix builds
+
+# Every push must prove that every pinned archive still downloads, hashes and
+# patches on the runner for its system.
+on:
+  push:
+  workflow_dispatch:
+
+concurrency:
+  group: verify-all-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  matrix:
+    name: Enumerate pinned builds
+    runs-on: ubuntu-24.04
+    outputs:
+      builds: ${{ steps.enumerate.outputs.builds }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the channel/system matrix
+        id: enumerate
+        run: |
+          builds=$(
+            jq -c '
+              [
+                to_entries[]
+                | .key as $channel
+                | .value
+                | to_entries[]
+                | {
+                    channel: $channel,
+                    system: .key,
+                    runner: (
+                      if .key == "x86_64-linux" then "ubuntu-24.04"
+                      elif .key == "aarch64-linux" then "ubuntu-24.04-arm"
+                      else "macos-15"
+                      end
+                    )
+                  }
+              ]
+            ' pkgs/discord-phoenix/sources.json
+          )
+          echo "builds=$builds" >> "$GITHUB_OUTPUT"
+          jq -r '.[] | "\(.channel) \(.system) \(.runner)"' <<< "$builds"
+
+  build:
+    name: Verify ${{ matrix.channel }} (${{ matrix.system }})
+    needs: matrix
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.matrix.outputs.builds) }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: cachix/install-nix-action@v32
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+
+      - name: Download, patch and verify
+        env:
+          CHANNEL: ${{ matrix.channel }}
+          SYSTEM: ${{ matrix.system }}
+        run: |
+          # The Nix expression intentionally uses interpolation evaluated by Nix, not the shell.
+          # shellcheck disable=SC2016
+          nix build --impure --print-build-logs --out-link result --expr '
+            let
+              flake = builtins.getFlake (toString ./.);
+              channel = builtins.getEnv "CHANNEL";
+              system = builtins.getEnv "SYSTEM";
+            in
+              flake.packages.${system}.discord-phoenix.override { inherit channel; }
+          '
+          ./scripts/verify-patch.sh result

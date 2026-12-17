@@ -109,6 +109,7 @@ pkgs/discord-phoenix/
   sources.json                    # pinned upstream versions (updated hourly)
 scripts/verify-patch.sh           # post-build layout/entry-point check
 .github/workflows/update.yml      # hourly update, build, verify, commit
+.github/workflows/verify-all.yml  # on every push, verify every pinned build
 ```
 
 ## Notes and caveats
@@ -124,6 +125,9 @@ scripts/verify-patch.sh           # post-build layout/entry-point check
 - **Freshness vs. safety.** The update job only commits after all platforms
   verify, but Discord can still ship a build that behaves differently at
   runtime. Pin `flake.lock` if you need stability.
+- **Every push is validated.** The verification workflow builds and checks every
+  channel/system pair in `sources.json`, so a broken download, hash or patch
+  fails the push that introduced it.
 - **Scheduled runs are best-effort.** GitHub can delay or skip a scheduled
   run under load. Use **Actions → Update Discord Phoenix → Run workflow** to
   start one manually; workflow-file changes also run it immediately.
