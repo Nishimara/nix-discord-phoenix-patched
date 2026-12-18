@@ -19,7 +19,6 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       changed: ${{ steps.diff.outputs.changed }}
-      summary: ${{ steps.diff.outputs.summary }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -46,21 +45,7 @@ jobs:
             exit 0
           fi
 
-          summary=$(jq -r '
-            [
-              to_entries[]
-              | .key as $channel
-              | .value
-              | to_entries[]
-              | "\($channel) (\(.key))=\(.value.version)"
-            ] | join("\n")
-          ' pkgs/discord-phoenix/sources.json)
-          {
-            echo "changed=true"
-            echo "summary<<EOF"
-            echo "$summary"
-            echo "EOF"
-          } >> "$GITHUB_OUTPUT"
+          echo "changed=true" >> "$GITHUB_OUTPUT"
           git --no-pager diff --stat
 
       - name: Package the updated pins
@@ -134,11 +119,15 @@ jobs:
         run: tar -xf updated-flake.tar
 
       - name: Commit and push
-        env:
-          SUMMARY: ${{ needs.update.outputs.summary }}
         run: |
           files=(pkgs/discord-phoenix/sources.json flake.lock)
-          if git diff --quiet -- "${files[@]}"; then
+          changed=()
+          for file in "${files[@]}"; do
+            if ! git diff --quiet -- "$file"; then
+              changed+=("$file")
+            fi
+          done
+          if [ "${#changed[@]}" -eq 0 ]; then
             echo "Nothing to commit."
             exit 0
           fi
@@ -146,10 +135,59 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add "${files[@]}"
+
+          if [ "${#changed[@]}" -eq 1 ] && [ "${changed[0]}" = "flake.lock" ]; then
+            subject="flake: update"
+          else
+            subject="discord-phoenix: update"
+          fi
+
           {
-            echo "discord-phoenix: update"
-            echo
-            printf '%s\n' "$SUMMARY"
+            echo "$subject"
+            for file in "${changed[@]}"; do
+              echo
+              case "$file" in
+                pkgs/discord-phoenix/sources.json)
+                  echo "sources"
+                  before=$(mktemp)
+                  git show HEAD:pkgs/discord-phoenix/sources.json > "$before" 2>/dev/null || echo '{}' > "$before"
+                  jq -r -n --slurpfile old "$before" --slurpfile new pkgs/discord-phoenix/sources.json '
+                    $old[0] as $before | $new[0] as $after
+                    | ($before * $after)
+                    | to_entries[]
+                    | .key as $channel
+                    | .value
+                    | keys[]
+                    | . as $system
+                    | $before[$channel][$system] as $from
+                    | $after[$channel][$system] as $to
+                    | select($from != $to)
+                    | "\($channel) (\($system)): \($from.version // "unavailable") -> \($to.version // "unavailable")"
+                  '
+                  rm -f -- "$before"
+                  ;;
+                flake.lock)
+                  echo "flake.lock"
+                  before=$(mktemp)
+                  git show HEAD:flake.lock > "$before" 2>/dev/null || echo '{}' > "$before"
+                  jq -r -n --slurpfile old "$before" --slurpfile new flake.lock '
+                    def rev(x): x.rev // (x.lastModified | tostring) // "unknown";
+                    ($old[0].nodes // {}) as $before
+                    | ($new[0].nodes // {}) as $after
+                    | ($before + $after)
+                    | keys[]
+                    | select(. != "root")
+                    | . as $name
+                    | $before[$name].locked as $from
+                    | $after[$name].locked as $to
+                    | select($from != $to)
+                    | "\($name): \(rev($from) | .[0:7]) -> \(rev($to) | .[0:7])"
+                  '
+                  rm -f -- "$before"
+                  ;;
+              esac
+            done
           } > commit-message.txt
+
           git commit -F commit-message.txt
           git push
