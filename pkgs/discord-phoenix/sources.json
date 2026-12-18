@@ -1,21 +1,21 @@
 {
   "canary": {
     "aarch64-darwin": {
-      "version": "2.0.101965",
-      "url": "https://canary.dl2.discordapp.net/distro/phoenix/canary/osx/arm64/2.0.101965/full.distro",
-      "hash": "sha256:527d1cfbc4b484fbe8051cc3876d238c3bb2a17616b504e8fe416237025259ea"
+      "version": "2.0.101987",
+      "url": "https://canary.dl2.discordapp.net/distro/phoenix/canary/osx/arm64/2.0.101987/full.distro",
+      "hash": "sha256:13b181b57439b6c648424b807cabb09b10d3c2ea3ff441d115a96378d68d4798"
     },
     "x86_64-linux": {
-      "version": "2.0.101965",
-      "url": "https://canary.dl2.discordapp.net/distro/phoenix/canary/linux/x64/2.0.101965/full.distro",
-      "hash": "sha256:22a589b0d9e53885c70845535260239105b6a01d47fe6d599012eb746e61d55a"
+      "version": "2.0.101987",
+      "url": "https://canary.dl2.discordapp.net/distro/phoenix/canary/linux/x64/2.0.101987/full.distro",
+      "hash": "sha256:608f5dfc38ac99b63975b3dbd36db859508c77e53ea0ffcda508bbf3ef040c86"
     }
   },
   "development": {
     "aarch64-darwin": {
-      "version": "2.0.101686",
-      "url": "https://development.dl2.discordapp.net/distro/phoenix/development/osx/arm64/2.0.101686/full.distro",
-      "hash": "sha256:23ef4f3912905b54fa8f7e7695d5f6524c942e22a6b7875997f586fd6b5a947c"
+      "version": "2.0.101991",
+      "url": "https://development.dl2.discordapp.net/distro/phoenix/development/osx/arm64/2.0.101991/full.distro",
+      "hash": "sha256:4abe369982a2b29f14d7c49e0ea9c6ec8d41247dd356fe65e67c2886b2733b7f"
     },
     "aarch64-linux": {
       "version": "2.0.2",
@@ -23,9 +23,9 @@
       "hash": "sha256:86d0af33f9defaaae2e30450b5edc7518e26c1c74f3fedf28d051ff59846c403"
     },
     "x86_64-linux": {
-      "version": "2.0.101686",
-      "url": "https://development.dl2.discordapp.net/distro/phoenix/development/linux/x64/2.0.101686/full.distro",
-      "hash": "sha256:253df6c909d67dcc0086a0ddc2b946dd1f8fbd455010093b89b55af6723a4e2c"
+      "version": "2.0.101991",
+      "url": "https://development.dl2.discordapp.net/distro/phoenix/development/linux/x64/2.0.101991/full.distro",
+      "hash": "sha256:9f61eb27b665b2cdb22d77c286f62041c1a603a37b678565e51e9d8d95f1e141"
     }
   },
   "ptb": {
