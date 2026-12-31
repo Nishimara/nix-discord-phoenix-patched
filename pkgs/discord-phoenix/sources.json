@@ -1,14 +1,14 @@
 {
   "canary": {
     "aarch64-darwin": {
-      "version": "2.0.102294",
-      "url": "https://canary.dl2.discordapp.net/distro/phoenix/canary/osx/arm64/2.0.102294/full.distro",
-      "hash": "sha256:b4c55009960a7054f123fe75cf6fc0dc4288dbf6ed0ac3336c4cdb6787f73822"
+      "version": "2.0.102298",
+      "url": "https://canary.dl2.discordapp.net/distro/phoenix/canary/osx/arm64/2.0.102298/full.distro",
+      "hash": "sha256:85a4f24d53919cdb509d872f3020e51423fe8c401c6958511dfd90a255a486dc"
     },
     "x86_64-linux": {
-      "version": "2.0.102294",
-      "url": "https://canary.dl2.discordapp.net/distro/phoenix/canary/linux/x64/2.0.102294/full.distro",
-      "hash": "sha256:1dd8b7067ff781bc1b17d34acebc092fa01f320a4d8106e294382fd096c84de4"
+      "version": "2.0.102298",
+      "url": "https://canary.dl2.discordapp.net/distro/phoenix/canary/linux/x64/2.0.102298/full.distro",
+      "hash": "sha256:c05e1920aa0ad47d3ccd538dbe9d0923f306bb53fbea3de685543eb0f98debb0"
     }
   },
   "development": {
